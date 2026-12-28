@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bolsa de práctica</title>
+<meta name="claude:search" content="Simulador de inversiones con dinero ficticio. Se compran y venden acciones de empresas de EE. UU. con precios reales, con cartera, gráfico e historial.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef2f6;--panel:#fff;--ink:#14213d;--muted:#5a6785;--line:#d5dce8;--accent:#2945c9;--up:#087a55;--down:#c22f45}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1626;--panel:#18213a;--ink:#e8edf8;--muted:#9aa7c4;--line:#2c3858;--accent:#8da2ff;--up:#48cf9d;--down:#ff7d8f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1626;--panel:#18213a;--ink:#e8edf8;--muted:#9aa7c4;--line:#2c3858;--accent:#8da2ff;--up:#48cf9d;--down:#ff7d8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:920px;margin:auto;padding:16px;display:grid;gap:14px}
+h1{font-size:1.1rem;margin:0}h2{font-size:1rem;margin:0 0 8px}
+.total{font-size:2.6rem;font-weight:750;letter-spacing:-.02em}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+button,input{font:inherit;color:inherit;border-radius:7px;border:1px solid var(--line);background:transparent;padding:8px 12px}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+.row{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-bottom:5px}
+.row[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 4px 0 var(--accent)}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--muted)}
+svg{width:100%;height:150px;display:block;margin:8px 0}
+.trade{display:flex;flex-wrap:wrap;gap:8px}input{width:100px}
+.buy{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:6px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+
+/* estilo bolsa */
+:root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:dark;--bg:#0a1224;--panel:#121d36;--ink:#eef3ff;--muted:#91a0c2;--line:#25345a;--accent:#4f8cff;--up:#2ee6a0;--down:#ff5c7a}
+body{background:radial-gradient(900px 420px at 50% -10%,#1b3169,var(--bg)) fixed var(--bg)}
+main{max-width:1100px;gap:18px}
+header{padding:22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(135deg,#1d3575,#111c38)}
+h1{color:#b9ccff}.total{font-size:clamp(2.4rem,9vw,4rem);margin:6px 0}
+section{border-radius:16px;padding:18px}
+.cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media(min-width:800px){.cols{grid-template-columns:1fr 1.7fr}}
+.row{padding:13px;border-radius:12px;margin-bottom:8px;background:#0e1830;align-items:center;flex-wrap:wrap}
+.row:hover{border-color:var(--accent)}.row[aria-pressed="true"]{background:#1a2c57}
+#name{font-size:1.6rem;margin:0}#chart{height:440px!important;border-radius:12px!important}
+button,input{border-radius:10px;padding:11px 16px}
+.buy{background:var(--up);border-color:var(--up);color:#052418}
+#sell{background:var(--down);border-color:var(--down);color:#2b0610;font-weight:600}
+th{color:var(--muted);font-weight:500}
+.cols{grid-template-columns:1fr}
+.cols>section:last-child{order:-1;background:linear-gradient(180deg,#172647,#0f1a31)}
+#price{font-size:1.35rem;font-weight:600;color:#b9ccff}
+#chart{height:460px!important;border:1px solid var(--line)!important;box-shadow:0 14px 34px #0007}
+#market{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 8px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#06122e;font-weight:700}
+[hidden]{display:none!important}
+#secs{margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Bolsa de práctica</h1>
+<div class="total" id="total"></div>
+<div id="summary"></div>
+<div class="mut">Dinero ficticio, precios reales de EE. UU. (Finnhub).</div>
+<p class="trade"><input id="key" type="password" placeholder="Tu clave de Finnhub" aria-label="Clave de Finnhub" style="width:240px"><button id="connect">Conectar</button></p>
+<div id="status" role="status"></div>
+</header>
+<div class="cols">
+<section><h2>Mercado</h2><input id="find" type="search" placeholder="Buscar empresa" aria-label="Buscar empresa" style="width:100%;margin-bottom:10px"><div id="market" style="max-height:520px;overflow-y:auto;padding:3px"></div></section>
+<section>
+<h2 id="name"></h2><div id="price"></div>
+<iframe id="chart" title="Gráfico de la acción seleccionada" style="width:100%;height:360px;border:0;margin:8px 0"></iframe>
+<div class="trade">
+<label>Cantidad <input id="qty" type="number" min="1" step="1" value="1"></label>
+<button class="buy" id="buy">Comprar</button><button id="sell">Vender</button>
+</div>
+<p id="msg" role="status"></p>
+</section>
+</div>
+<section><h2>Tu cartera</h2><div class="scroll" id="port"></div></section>
+<section><h2>Historial</h2><div class="scroll" id="hist"></div></section>
+<div><button id="reset">Empezar de nuevo</button></div>
+</main>
+<script>
+const START=10000,USER=(()=>{try{return localStorage.getItem('bolsa-sesion')||''}catch(e){return ''}})(),KEY='bolsa-practica-real'+(USER?':'+USER:'');
+const STOCKS=[["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "Nvidia"], ["AMZN", "Amazon"], ["TSLA", "Tesla"], ["GOOGL", "Google"], ["META", "Meta"], ["NFLX", "Netflix"], ["AMD", "AMD"], ["INTC", "Intel"], ["ADBE", "Adobe"], ["PYPL", "PayPal"], ["SBUX", "Starbucks"], ["PEP", "PepsiCo"], ["COST", "Costco"], ["KO", "Coca-Cola"], ["DIS", "Disney"], ["NKE", "Nike"], ["MCD", "McDonald's"], ["WMT", "Walmart"], ["V", "Visa"], ["MA", "Mastercard"], ["JPM", "JPMorgan"], ["BAC", "Bank of America"], ["XOM", "ExxonMobil"], ["BA", "Boeing"], ["F", "Ford"], ["GM", "General Motors"], ["UBER", "Uber"], ["SONY", "Sony"]];
+const NYSE=["KO", "DIS", "NKE", "MCD", "WMT", "V", "MA", "JPM", "BAC", "XOM", "BA", "F", "GM", "UBER", "SONY"];
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fresh=()=>({cash:START,pos:{},log:[]});
+let S,sel='AAPL',armed=false,key='';
+const Q={};
+try{S=JSON.parse(localStorage.getItem(KEY));key=localStorage.getItem('bolsa-practica-real-key')||''}catch(e){}
+S=S||fresh();
+const last=t=>Q[t]?Q[t].c:S.pos[t]?S.pos[t].avg:0;
+const signed=(n,txt)=>`<span class="${n<0?'down':'up'}">${n<0?'▼':'▲'} ${txt}</span>`;
+const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function draw(){
+ const value=S.cash+Object.entries(S.pos).reduce((a,[t,p])=>a+p.n*last(t),0),g=value-START;
+ $('total').textContent=money(value);
+ $('summary').innerHTML=`${signed(g,money(Math.abs(g))+' ('+(g/START*100).toFixed(2)+'%)')} desde el inicio. Efectivo: ${money(S.cash)}`;
+ STOCKS.forEach(([t,n])=>{const q=Q[t];$('m'+t).innerHTML=`<span>${n} <span class="mut">${t}</span></span><span>${q?money(q.c)+' '+signed(q.dp,Math.abs(q.dp).toFixed(2)+'%'):'sin datos'}</span>`;$('m'+t).setAttribute('aria-pressed',t===sel)});
+ const own=S.pos[sel];
+ $('name').textContent=STOCKS.find(s=>s[0]===sel)[1];
+ $('price').textContent=`${Q[sel]?money(last(sel)):'Sin precio todavía'}. Tienes ${own?own.n:0} acciones.`;
+ const sym=(NYSE.includes(sel)?'NYSE:':'NASDAQ:')+sel,dark=true;
+ const url=`https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=D&locale=es&theme=${dark?'dark':'light'}&style=3&hidesidetoolbar=1&hidetoptoolbar=1&withdateranges=1&range=3M&saveimage=0`;
+ if($('chart').getAttribute('src')!==url)$('chart').src=url;
+ const pos=Object.entries(S.pos);
+ $('port').innerHTML=pos.length?table(['Acción','Cantidad','Costo medio','Valor','Ganancia'],pos.map(([t,p])=>{const d=(last(t)-p.avg)*p.n;return[t,p.n,money(p.avg),money(p.n*last(t)),signed(d,money(Math.abs(d)))]})):'<span class="mut">Todavía no tienes acciones. Elige una y pulsa Comprar.</span>';
+ $('hist').innerHTML=S.log.length?table(['Operación','Acción','Cantidad','Precio'],S.log.map(o=>[o[0],o[1],o[2],money(o[3])])):'<span class="mut">Aquí aparecerán tus compras y ventas.</span>';
+}
+function trade(buy){
+ const n=Number($('qty').value),p=last(sel),o=S.pos[sel]||{n:0,avg:0};
+ const say=t=>$('msg').textContent=t;
+ if(!Q[sel])return say('Conecta tu clave para obtener el precio.');
+ if(!Number.isInteger(n)||n<1)return say('Escribe una cantidad entera de 1 o más.');
+ if(buy&&n*p>S.cash)return say(`No te alcanza. Puedes comprar hasta ${Math.floor(S.cash/p)}.`);
+ if(!buy&&n>o.n)return say(`Solo tienes ${o.n} acciones para vender.`);
+ if(buy){o.avg=(o.avg*o.n+p*n)/(o.n+n);o.n+=n;S.cash-=n*p}else{o.n-=n;S.cash+=n*p}
+ if(o.n)S.pos[sel]=o;else delete S.pos[sel];
+ S.log.unshift([buy?'Compra':'Venta',sel,n,p]);S.log.length=Math.min(S.log.length,30);
+ say(`${buy?'Compraste':'Vendiste'} ${n} de ${sel} por ${money(n*p)}.`);save();draw();
+}
+STOCKS.forEach(([t])=>{const b=document.createElement('button');b.className='row';b.id='m'+t;b.onclick=()=>{sel=t;$('msg').textContent='';draw()};$('market').append(b)});
+$('buy').onclick=()=>trade(true);$('sell').onclick=()=>trade(false);
+$('reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='Pulsa otra vez para borrar todo';return}S=fresh();armed=false;e.target.textContent='Empezar de nuevo';$('msg').textContent='';save();draw()};
+async function load(){
+ if(!key)return $('status').textContent='Crea una clave gratis en finnhub.io, pégala arriba y pulsa Conectar.';
+ $('status').textContent='Cargando precios…';
+ let ok=0,err='';
+ await Promise.all(STOCKS.map(async([t],i)=>{
+  await new Promise(r=>setTimeout(r,i*100));
+  try{const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${t}&token=${encodeURIComponent(key)}`);
+   if(!r.ok){err='código '+r.status;return}
+   const q=await r.json();if(q.c){Q[t]=q;ok++}else err='respuesta sin precio'}
+  catch(e){err='sin conexión con Finnhub'}
+ }));
+ $('status').textContent=ok?`${ok} de ${STOCKS.length} precios actualizados a las ${new Date().toLocaleTimeString('es')}.`:
+  err==='código 401'?'La clave no es válida (código 401). Cópiala otra vez.':
+  err==='código 429'?'Demasiadas consultas (código 429). Espera un minuto.':
+  `No se pudieron obtener los precios (${err}). Abre el archivo en Chrome o Edge y desactiva el bloqueador de anuncios.`;
+ draw();
+}
+$('connect').onclick=()=>{key=$('key').value.trim();try{localStorage.setItem('bolsa-practica-real-key',key)}catch(e){}load()};
+$('key').value=key;draw();load();setInterval(load,60000);
+$('find').oninput=e=>{const x=e.target.value.toLowerCase();STOCKS.forEach(([t,n])=>$('m'+t).style.display=(t+' '+n).toLowerCase().includes(x)?'':'none')};
+</script>
+<div id="login" style="position:fixed;inset:0;z-index:20;background:var(--bg);display:none;place-items:center;padding:16px">
+<section style="width:min(100%,340px);display:grid;gap:10px">
+<h1>Bolsa de práctica</h1>
+<input id="user" placeholder="Usuario" aria-label="Usuario" autocomplete="username" style="width:100%">
+<input id="pass" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" style="width:100%">
+<button class="buy" id="enter">Iniciar sesión</button>
+<button id="signup">Crear cuenta</button>
+<div id="lmsg" role="status"></div>
+</section></div>
+<script>
+(()=>{
+ const g=id=>document.getElementById(id),say=t=>g('lmsg').textContent=t;
+ if(USER){const b=document.createElement('button');b.textContent='Cerrar sesión ('+USER+')';b.onclick=()=>{localStorage.removeItem('bolsa-sesion');location.reload()};document.querySelector('header').append(b);return}
+ g('login').style.display='grid';document.querySelector('main').inert=true;
+ async function go(create){
+  const u=g('user').value.trim().toLowerCase(),p=g('pass').value;
+  if(u.length<3||p.length<6)return say('Usuario de 3 letras o más y contraseña de 6 o más.');
+  try{
+   const users=JSON.parse(localStorage.getItem('bolsa-usuarios')||'{}'),has=Object.hasOwn(users,u);
+   if(create&&has)return say('Ese usuario ya existe. Inicia sesión.');
+   if(!create&&!has)return say('Ese usuario no existe. Crea una cuenta.');
+   const salt=create?Array.from(crypto.getRandomValues(new Uint8Array(16))).join('.'):users[u].salt;
+   const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+p));
+   const hash=Array.from(new Uint8Array(d)).join('.');
+   if(create){users[u]={salt,hash};localStorage.setItem('bolsa-usuarios',JSON.stringify(users))}
+   else if(users[u].hash!==hash)return say('Contraseña incorrecta.');
+   localStorage.setItem('bolsa-sesion',u);location.reload();
+  }catch(e){say('Este navegador no permite guardar la cuenta. Prueba en Chrome o Edge.')}
+ }
+ g('enter').onclick=()=>go(false);g('signup').onclick=()=>go(true);
+ g('pass').onkeydown=e=>{if(e.key==='Enter')go(false)};
+})();
+</script>
+<script>
+(()=>{
+ const main=document.querySelector('main'),cols=document.querySelector('.cols');
+ const bar=(box,names,pick)=>{box.classList.add('tabs');names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>{[...box.children].forEach(x=>x.setAttribute('aria-pressed',x===b));pick(n,i)};box.append(b)})};
+ const views=[cols,document.getElementById('port').closest('section'),document.getElementById('hist').closest('section')];
+ const nav=document.createElement('nav');main.insertBefore(nav,cols);
+ const show=i=>views.forEach((v,j)=>v.hidden=i!==j);
+ bar(nav,['Mercado y gráficos','Mi cartera','Historial'],(n,i)=>show(i));show(0);
+ const G={'Todas':'','Tecnología':'AAPL MSFT NVDA GOOGL META AMD INTC ADBE AMZN SONY','Comida y tiendas':'SBUX PEP COST KO MCD WMT NKE','Finanzas':'PYPL V MA JPM BAC','Autos y transporte':'TSLA F GM UBER BA','Ocio y energía':'NFLX DIS XOM'};
+ let sec='';const find=document.getElementById('find');
+ const filter=()=>{const x=find.value.toLowerCase();STOCKS.forEach(([t,n])=>document.getElementById('m'+t).hidden=!((t+' '+n).toLowerCase().includes(x)&&(!sec||sec.split(' ').includes(t))))};
+ const secs=document.createElement('div');secs.id='secs';find.before(secs);
+ bar(secs,Object.keys(G),n=>{sec=G[n];filter()});
+ find.oninput=filter;
+})();
+</script>
+</body>
+</html>
